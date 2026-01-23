@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
+# shellcheck source=lib/git.sh
+source "${SCRIPT_DIR}/lib/git.sh"
+# shellcheck source=lib/registry.sh
+source "${SCRIPT_DIR}/lib/registry.sh"
+# shellcheck source=lib/wezterm.sh
+source "${SCRIPT_DIR}/lib/wezterm.sh"
+# shellcheck source=lib/ui_fzf.sh
+source "${SCRIPT_DIR}/lib/ui_fzf.sh"
+# shellcheck source=lib/workspace.sh
+source "${SCRIPT_DIR}/lib/workspace.sh"
+# shellcheck source=lib/preview.sh
+source "${SCRIPT_DIR}/lib/preview.sh"
+# shellcheck source=lib/doctor.sh
+source "${SCRIPT_DIR}/lib/doctor.sh"
+
+main_help() {
+  cat <<'EOF'
+Lettuce (lets) — local-first workspaces with deterministic previews.
+
+Usage:
+  lets workspace <branch> [options]
+  lets workspace list [options]
+  lets workspace rm <branch> [--force]
+  lets preview [<branch>] [--base <branch>]
+  lets preview reset [--base <branch>]
+  lets preview status
+  lets status
+  lets doctor
+
+Run `lets <command> --help` for details.
+EOF
+}
+
+command="${1:-}"
+case "${command}" in
+  ""|-h|--help)
+    main_help
+    ;;
+  workspace)
+    shift
+    workspace_main "$@"
+    ;;
+  preview)
+    shift
+    preview_main "$@"
+    ;;
+  status)
+    shift || true
+    status_main "$@"
+    ;;
+  doctor)
+    shift || true
+    doctor_main "$@"
+    ;;
+  *)
+    die "Unknown command: ${command}. Run 'lets --help' for usage."
+    ;;
+esac
