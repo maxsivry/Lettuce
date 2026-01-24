@@ -2,6 +2,17 @@
 
 Lettuce is a local-first CLI that manages parallel git worktree workspaces and a deterministic preview projection so you can work on multiple branches safely without switching your root checkout.
 
+## Dependencies
+Required:
+- Git: https://git-scm.com/downloads
+- Bash (macOS/Linux default)
+
+Optional (feature-gated):
+- fzf (interactive lists): https://github.com/junegunn/fzf
+- WezTerm (tab spawning when inside WezTerm): https://wezfurlong.org/wezterm/
+- OpenCode CLI (`opencode`) for editor launch: https://opencode.ai
+- Graphite CLI (`gt`) for `--graphite`: https://graphite.dev/docs/graphite-cli
+
 ## Core concepts
 - **Workspace**: one branch, one worktree, one folder under `.worktrees/`.
 - **Preview**: a projection worktree that deterministically rebuilds `base + workspace branch` without touching your root checkout.

@@ -10,6 +10,10 @@ Usage:
 
 Preview rebuilds a dedicated worktree projection:
   base + workspace branch -> .lettuce/preview
+
+Defaults:
+  - If <branch> is omitted, pick one via an interactive list (fzf).
+  - Base branch defaults to main.
 EOF
 }
 

@@ -8,7 +8,7 @@ Usage:
   lets workspace list [options]
   lets workspace rm <branch> [--force]
 
-Options:
+Options (create/open):
   --base <branch>   Base branch (default: main)
   --graphite        Use Graphite to create branch (requires gt)
   --name "<name>"   Display name for workspace
@@ -18,8 +18,26 @@ Options:
   --code            Launch VS Code
   --opencode        Launch OpenCode (default if available)
 
+Defaults (create/open):
+  Opens in a WezTerm tab when available, otherwise in the current terminal.
+  Launches OpenCode if available, otherwise VS Code, otherwise no editor.
+
+Options (list):
+  --code            Launch VS Code
+  --opencode        Launch OpenCode
+
+Defaults (list):
+  Opens in a WezTerm tab when available, otherwise in the current terminal.
+  No editor is launched unless you pass --code or --opencode.
+
+List behavior:
+  lets workspace list opens an interactive picker (fzf). Choose a row to open it.
+  It shows Lettuce workspaces plus the root checkout and preview (if present).
+  If fzf is missing, install it or run with a branch name instead.
+
 Examples:
   lets workspace feat/api-cleanup
+  lets workspace list            # pick a workspace to open
   lets workspace list --tab
   lets workspace rm feat/api-cleanup
 EOF
@@ -209,23 +227,14 @@ workspace_open_path() {
 
 workspace_list() {
   local open_mode=""
-  local launch_mode=""
+  local launch_mode="none"
   while [[ "$#" -gt 0 ]]; do
     case "$1" in
-      --here)
-        open_mode="here"
-        ;;
-      --tab)
-        open_mode="tab"
-        ;;
       --code)
         launch_mode="code"
         ;;
       --opencode)
         launch_mode="opencode"
-        ;;
-      --no-launch)
-        launch_mode="none"
         ;;
       -h|--help)
         workspace_help
