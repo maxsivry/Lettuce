@@ -49,7 +49,8 @@ preview_ensure_worktree() {
   fi
 
   if [[ ! -d "$preview_dir" ]]; then
-    git_worktree_add "$preview_dir" -B "preview/run" "$base_ref"
+    # Keep git progress visible while keeping stdout clean for callers.
+    git_worktree_add "$preview_dir" -B "preview/run" "$base_ref" 1>&2
   fi
 
   registry_set_preview_state "$root" "$preview_dir" "$base" ""

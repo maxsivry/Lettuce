@@ -32,25 +32,7 @@ ui_pick_workspace() {
     rows+=("${display}\t${branch}\t${path}")
   done < <(registry_list_workspaces_tsv "$root")
 
-  if [[ -d "${root}/.worktrees" ]]; then
-    local dir
-    while IFS= read -r dir; do
-      local folder
-      folder="$(basename "$dir")"
-      local branch_guess="${folder//__//}"
-      local exists=false
-      local row
-      for row in "${rows[@]}"; do
-        if [[ "${row}" == *$'\t'"${branch_guess}"$'\t'* ]]; then
-          exists=true
-          break
-        fi
-      done
-      if [[ "${exists}" == "false" ]]; then
-        rows+=("${branch_guess}\t${branch_guess}\t${dir}")
-      fi
-    done < <(ls -1d "${root}/.worktrees/"* 2>/dev/null || true)
-  fi
+  # The registry is the source of truth for Lettuce-managed workspaces.
 
   if [[ "${include_root}" == "true" ]]; then
     rows+=("root\t(root)\t${root}")
