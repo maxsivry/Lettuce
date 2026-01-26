@@ -11,6 +11,27 @@ EOF
 }
 
 status_main() {
+  if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    cat <<'EOF'
+Usage:
+  lets status
+
+Shows Lettuce-managed workspaces and preview state.
+
+Workspace fields:
+  [exists]  Worktree directory is present on disk.
+  clean     No uncommitted changes in that worktree (per `git status --porcelain`).
+  dirty     Uncommitted changes exist in that worktree.
+
+Preview fields:
+  Preview worktree: Path to the preview worktree (created by `lets preview`).
+  Base: Base branch used for preview (default: main).
+  Loaded branch: Workspace branch merged into preview.
+  Current: Current branch/commit in preview and its clean/dirty state.
+EOF
+    return
+  fi
+
   local root
   root="$(ensure_repo_root)"
   registry_init "$root"

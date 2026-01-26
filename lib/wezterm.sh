@@ -43,3 +43,43 @@ wezterm_set_tab_title() {
     _wezterm_cli cli set-tab-title "$title" >/dev/null 2>&1 || true
   fi
 }
+
+wezterm_has_pane_with_cwd() {
+  local cwd="$1"
+  local cwd_real
+  cwd_real="$(realpath_safe "$cwd")"
+
+  local json
+  if json="$(_wezterm_cli cli list --format json 2>/dev/null)"; then
+    python3 - <<'PY' "$json" "$cwd_real"
+import json
+import os
+import sys
+from urllib.parse import urlparse, unquote
+
+raw, target = sys.argv[1:3]
+try:
+    data = json.loads(raw)
+except json.JSONDecodeError:
+    sys.exit(1)
+
+def normalize(value):
+    if not value:
+        return ""
+    if value.startswith("file://"):
+        parsed = urlparse(value)
+        return os.path.realpath(unquote(parsed.path))
+    return os.path.realpath(value)
+
+target = os.path.realpath(target)
+for pane in data:
+    cwd = pane.get("cwd") or pane.get("current_working_dir") or ""
+    if normalize(cwd) == target:
+        sys.exit(0)
+sys.exit(1)
+PY
+    return $?
+  fi
+
+  _wezterm_cli cli list 2>/dev/null | grep -F "$cwd_real" >/dev/null 2>&1
+}

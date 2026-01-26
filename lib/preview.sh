@@ -4,7 +4,7 @@ set -euo pipefail
 preview_help() {
   cat <<'EOF'
 Usage:
-  lets preview [<branch>] [--base <branch>]
+  lets preview [<branch>] [--base <branch>] [--tab | --tab-if-missing] [--no-launch]
   lets preview reset [--base <branch>]
   lets preview status
 
@@ -14,6 +14,12 @@ Preview rebuilds a dedicated worktree projection:
 Defaults:
   - If <branch> is omitted, pick one via an interactive list (fzf).
   - Base branch defaults to main.
+  - No tab is opened unless you pass --tab or --tab-if-missing.
+
+Options:
+  --tab             Open a WezTerm tab at the preview worktree.
+  --tab-if-missing  Open a WezTerm tab only if one is not already at the preview cwd.
+  --no-launch       Do not open a tab (default).
 EOF
 }
 
@@ -61,11 +67,24 @@ preview_run() {
   local branch="${1:-}"
   shift || true
   local base="main"
+  local open_mode="none"
   while [[ "$#" -gt 0 ]]; do
     case "$1" in
       --base)
         base="$2"
         shift 2
+        ;;
+      --tab)
+        open_mode="tab"
+        shift
+        ;;
+      --tab-if-missing)
+        open_mode="tab-if-missing"
+        shift
+        ;;
+      --no-launch)
+        open_mode="none"
+        shift
         ;;
       -h|--help)
         preview_help
@@ -99,14 +118,27 @@ preview_run() {
     base_ref="origin/${base}"
   fi
 
-  git_checkout_branch_in_worktree "$preview_dir" "preview/run"
-  git_reset_hard "$preview_dir" "$base_ref"
-  if ! git_merge_noedit "$preview_dir" "$branch"; then
+  git_checkout_branch_in_worktree "$preview_dir" "preview/run" >/dev/null
+  git_reset_hard "$preview_dir" "$base_ref" >/dev/null
+  if ! git_merge_noedit "$preview_dir" "$branch" >/dev/null; then
     die "Merge conflict in preview. Resolve in ${preview_dir} or run 'lets preview reset'."
   fi
 
   registry_set_preview_state "$root" "$preview_dir" "$base" "$branch"
   success "Preview loaded: ${branch} -> ${preview_dir}"
+
+  if [[ "$open_mode" != "none" ]]; then
+    if wezterm_is_available; then
+      if [[ "$open_mode" == "tab-if-missing" ]] && wezterm_has_pane_with_cwd "$preview_dir"; then
+        return
+      fi
+      local pane_id
+      pane_id="$(wezterm_spawn_tab "$preview_dir")"
+      wezterm_set_tab_title "$pane_id" "preview - ${branch}"
+    else
+      warn "WezTerm not available; skipping preview tab."
+    fi
+  fi
 }
 
 preview_reset() {
