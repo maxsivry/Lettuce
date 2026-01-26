@@ -1,6 +1,6 @@
 # Lettuce (lets)
 
-Lettuce is a local-first CLI that manages parallel git worktree workspaces and a deterministic preview projection so you can work on multiple branches safely without switching your root checkout.
+Lettuce is a local-first CLI that manages parallel git worktree workspaces and a disposable preview branch so you can prepare a runnable checkout without manual setup.
 
 ## Dependencies
 Required:
@@ -15,7 +15,7 @@ Optional (feature-gated):
 
 ## Core concepts
 - **Workspace**: one branch, one worktree, one folder under `.worktrees/`.
-- **Preview**: a projection worktree that deterministically rebuilds `base + workspace branch` without touching your root checkout.
+- **Preview**: a disposable local branch (`preview`) that is force-reset to a target branch.
 - **Registry**: `.lettuce/workspaces.json` stores display names and ownership so interactive lists only show Lettuce-managed workspaces.
 - **Safety**: Lettuce never rewrites history or force-switches the root checkout.
 
@@ -34,7 +34,7 @@ lets preview feat/example
 - `lets workspace <branch>`: create or open a worktree workspace.
 - `lets workspace list`: interactive picker (fzf).
 - `lets workspace rm <branch>`: remove worktree safely.
-- `lets preview [branch]`: rebuild preview projection.
+- `lets preview [branch]`: reset the local `preview` branch to a target branch and open a preview tab when possible.
 - `lets status`: summary of workspaces and preview.
 - `lets doctor`: dependency and registry checks.
 
@@ -44,7 +44,6 @@ repo/
   .worktrees/
     feat__example/   -> workspace (branch feat/example)
   .lettuce/
-    preview/         -> projection (base + branch)
     workspaces.json  -> registry
 ```
 
@@ -64,7 +63,7 @@ ln -sf "$(pwd)/lets" /usr/local/bin/lets
 ## Safety guarantees
 - Root checkout is never switched by Lettuce.
 - Workspaces are isolated per branch worktree.
-- Preview is rebuilt deterministically and never mutates your workspaces.
+- Preview only rewrites the local `preview` branch and never touches your workspaces.
 
 ## Known limitations (v0)
 - Shell implementation (bash); no Windows-native support.

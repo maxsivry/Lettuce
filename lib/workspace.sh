@@ -32,7 +32,7 @@ Defaults (list):
 
 List behavior:
   lets workspace list opens an interactive picker (fzf). Choose a row to open it.
-  It shows Lettuce workspaces plus the root checkout and preview (if present).
+  It shows Lettuce workspaces plus the root checkout.
   If fzf is missing, install it or run with a branch name instead.
 
 Examples:
@@ -256,7 +256,7 @@ workspace_list() {
   registry_init "$root"
 
   local selection
-  selection="$(ui_pick_workspace "$root" --include-root --include-preview)"
+  selection="$(ui_pick_workspace "$root" --include-root)"
   local branch path
   branch="${selection%%|*}"
   path="${selection#*|}"

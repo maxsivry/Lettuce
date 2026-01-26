@@ -1,12 +1,12 @@
 # Troubleshooting
 
 ## `fzf` not found
-Install `fzf` and retry `lets workspace list` or `lets preview` without a branch.
+Install `fzf` and retry `lets workspace list`.
 
-## Preview worktree is dirty
-Clean the preview worktree or remove untracked files before rebuilding:
+## Working tree is dirty
+Clean or stash changes in the root repo before running `lets preview`:
 ```bash
-git -C .lettuce/preview status
+git status
 ```
 
 ## Workspace remove fails

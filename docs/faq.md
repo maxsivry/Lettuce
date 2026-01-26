@@ -4,10 +4,10 @@
 Worktrees let you keep multiple branches checked out simultaneously without changing your root checkout.
 
 ## Does preview modify my workspace?
-No. Preview is a separate worktree that rebuilds from base and merges your branch there.
+No. Preview only force-resets a local `preview` branch; worktree workspaces are untouched.
 
 ## What happens if preview merge conflicts?
-Lettuce stops and tells you to resolve conflicts in the preview worktree or reset it.
+Preview no longer merges; it only resets `preview` to a target branch.
 
 ## Do I need WezTerm?
 No. WezTerm integration is optional; if available, Lettuce opens a new tab by default.

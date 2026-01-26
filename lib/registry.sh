@@ -14,22 +14,6 @@ EOF
   fi
 }
 
-registry_preview_init() {
-  local root="$1"
-  mkdir -p "${root}/.lettuce"
-  if [[ ! -f "${root}/.lettuce/preview.json" ]]; then
-    cat >"${root}/.lettuce/preview.json" <<'EOF'
-{
-  "version": 1,
-  "previewWorktreePath": "",
-  "previewBranch": "preview/run",
-  "base": "",
-  "loadedBranch": "",
-  "updatedAt": ""
-}
-EOF
-  fi
-}
 
 registry_upsert_workspace() {
   local root="$1"
@@ -123,50 +107,5 @@ for branch, ws in sorted(data.get("workspaces", {}).items()):
     path = ws.get("path") or ""
     base = ws.get("base") or ""
     print(f"{branch}\t{display}\t{path}\t{base}")
-PY
-}
-
-registry_set_preview_state() {
-  local root="$1"
-  local preview_path="$2"
-  local base="$3"
-  local loaded_branch="$4"
-  registry_preview_init "$root"
-  python3 - <<'PY' "$root" "$preview_path" "$base" "$loaded_branch"
-import json
-import sys
-from datetime import datetime, timezone
-
-root, preview_path, base, loaded_branch = sys.argv[1:5]
-state_path = f"{root}/.lettuce/preview.json"
-with open(state_path, "r", encoding="utf-8") as f:
-    data = json.load(f)
-data["previewWorktreePath"] = preview_path
-data["previewBranch"] = data.get("previewBranch") or "preview/run"
-data["base"] = base
-data["loadedBranch"] = loaded_branch
-data["updatedAt"] = datetime.now(timezone.utc).isoformat()
-with open(state_path, "w", encoding="utf-8") as f:
-    json.dump(data, f, indent=2, sort_keys=True)
-    f.write("\n")
-PY
-}
-
-registry_get_preview_field() {
-  local root="$1"
-  local field="$2"
-  registry_preview_init "$root"
-  python3 - <<'PY' "$root" "$field"
-import json
-import sys
-
-root, field = sys.argv[1:3]
-state_path = f"{root}/.lettuce/preview.json"
-with open(state_path, "r", encoding="utf-8") as f:
-    data = json.load(f)
-value = data.get(field, "")
-if value is None:
-    value = ""
-print(value)
 PY
 }

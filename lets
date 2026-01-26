@@ -36,8 +36,7 @@ Usage:
   lets workspace <branch> [options]
   lets workspace list [options]
   lets workspace rm <branch> [--force]
-  lets preview [<branch>] [--base <branch>]
-  lets preview reset [--base <branch>]
+  lets preview [<branch>]
   lets preview status
   lets status
   lets doctor

@@ -11,14 +11,10 @@ ui_pick_workspace() {
   local root="$1"
   shift
   local include_root=false
-  local include_preview=false
   while [[ "$#" -gt 0 ]]; do
     case "$1" in
       --include-root)
         include_root=true
-        ;;
-      --include-preview)
-        include_preview=true
         ;;
     esac
     shift
@@ -36,14 +32,6 @@ ui_pick_workspace() {
 
   if [[ "${include_root}" == "true" ]]; then
     rows+=("root\t(root)\t${root}")
-  fi
-
-  if [[ "${include_preview}" == "true" ]]; then
-    local preview_path
-    preview_path="$(registry_get_preview_field "$root" "previewWorktreePath" 2>/dev/null || true)"
-    if [[ -n "$preview_path" ]]; then
-      rows+=("preview\t(preview)\t${preview_path}")
-    fi
   fi
 
   if [[ "${#rows[@]}" -eq 0 ]]; then

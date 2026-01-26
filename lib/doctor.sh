@@ -24,10 +24,7 @@ Workspace fields:
   dirty     Uncommitted changes exist in that worktree.
 
 Preview fields:
-  Preview worktree: Path to the preview worktree (created by `lets preview`).
-  Base: Base branch used for preview (default: main).
-  Loaded branch: Workspace branch merged into preview.
-  Current: Current branch/commit in preview and its clean/dirty state.
+  Preview branch: Local `preview` branch commit (if present).
 EOF
     return
   fi

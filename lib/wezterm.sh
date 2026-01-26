@@ -83,3 +83,69 @@ PY
 
   _wezterm_cli cli list 2>/dev/null | grep -F "$cwd_real" >/dev/null 2>&1
 }
+
+wezterm_preview_tab_status() {
+  local root="$1"
+  local root_real
+  root_real="$(realpath_safe "$root")"
+
+  local json
+  if ! json="$(_wezterm_cli cli list --format json 2>/dev/null)"; then
+    echo "unknown"
+    return 0
+  fi
+
+  python3 - <<'PY' "$json" "$root_real"
+import json
+import os
+import sys
+from urllib.parse import urlparse, unquote
+
+raw, target = sys.argv[1:3]
+try:
+    data = json.loads(raw)
+except json.JSONDecodeError:
+    print("unknown")
+    sys.exit(0)
+
+def normalize(value):
+    if not value:
+        return ""
+    if value.startswith("file://"):
+        parsed = urlparse(value)
+        return os.path.realpath(unquote(parsed.path))
+    return os.path.realpath(value)
+
+title_keys = ("tab_title", "title", "window_title")
+target = os.path.realpath(target)
+has_any_title = False
+cwd_match_without_title = False
+
+for pane in data:
+    cwd = pane.get("cwd") or pane.get("current_working_dir") or ""
+    if normalize(cwd) != target:
+        continue
+    title = ""
+    for key in title_keys:
+        if key in pane and pane.get(key):
+            title = str(pane.get(key))
+            break
+    if title:
+        has_any_title = True
+        if title.lower().startswith("preview"):
+            print("exists")
+            sys.exit(0)
+    else:
+        cwd_match_without_title = True
+
+if cwd_match_without_title:
+    print("unknown")
+    sys.exit(0)
+
+if not has_any_title:
+    print("unknown")
+    sys.exit(0)
+
+print("absent")
+PY
+}
