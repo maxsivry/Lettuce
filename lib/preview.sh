@@ -58,6 +58,26 @@ preview_run() {
     die "Target branch not found: ${target}"
   fi
 
+  local preview_in_use=""
+  local current_path=""
+  while IFS= read -r line; do
+    case "$line" in
+      worktree\ *)
+        current_path="${line#worktree }"
+        ;;
+      branch\ refs/heads/preview)
+        if [[ -n "$current_path" ]]; then
+          preview_in_use="$current_path"
+          break
+        fi
+        ;;
+    esac
+  done < <(git_worktree_list_porcelain "$root")
+
+  if [[ -n "$preview_in_use" ]]; then
+    die "Preview branch is currently checked out at ${preview_in_use}. Switch that worktree to another branch and retry."
+  fi
+
   local head_branch
   head_branch="$(git_current_branch "$root" 2>/dev/null || true)"
   local head_commit
