@@ -13,6 +13,19 @@ Optional (feature-gated):
 - OpenCode CLI (`opencode`) for editor launch: https://opencode.ai
 - Graphite CLI (`gt`) for `--graphite`: https://graphite.dev/docs/graphite-cli
 
+## Setup
+1) Install dependencies (optional tools enable extra features):
+- WezTerm (tab spawning): https://wezfurlong.org/wezterm/
+- OpenCode CLI (`opencode`) for editor launch: https://opencode.ai
+- fzf (interactive lists): https://github.com/junegunn/fzf
+- Graphite CLI (`gt`) for `--graphite`: https://graphite.dev/docs/graphite-cli
+
+2) Install Lettuce and verify readiness:
+```bash
+./install.sh
+lets doctor
+```
+
 ## Core concepts
 - **Workspace**: one branch, one worktree, one folder under `.worktrees/`.
 - **Preview**: a disposable local branch (`preview`) that is force-reset to a target branch.
@@ -28,6 +41,28 @@ cd ~/src/lettuce
 cd /path/to/your-repo
 lets workspace feat/example
 lets preview feat/example
+```
+
+## How it works in a real repo
+1) Create or open a workspace for a branch:
+```bash
+lets workspace feat/my-branch
+```
+This creates a git worktree at `.worktrees/feat__my-branch` and opens it in a new tab (WezTerm) when available.
+
+2) Preview a branch without touching your current checkout:
+```bash
+lets preview feat/my-branch
+```
+This resets the local `preview` branch to the target and opens a preview tab when possible.
+
+3) Clean up a workspace:
+```bash
+lets workspace rm feat/my-branch
+```
+To remove all workspaces at once:
+```bash
+lets workspace rm --all --force
 ```
 
 ## Command overview
@@ -47,6 +82,25 @@ repo/
   .lettuce/
     workspaces.json  -> registry
 ```
+
+## Where data lives
+- `.worktrees/`: all workspace checkouts (one per branch).
+- `.lettuce/workspaces.json`: registry of Lettuce-managed workspaces.
+- `preview` branch: a local branch used for preview (no worktree or files under `.lettuce/`).
+
+## Common pitfalls
+- **Running inside a worktree**: some commands may read `.lettuce/` from the worktree instead of the repo root. If output looks empty, re-run from the root repo.
+- **Preview branch conflicts**: if an old `preview/run` branch exists, delete it (`git branch -D preview/run`) so `preview` can be created.
+- **WezTerm tabs**: preview tabs open only when WezTerm is detected; otherwise the command still succeeds without opening a tab.
+
+## Troubleshooting
+- `lets preview` fails with exit 128:
+  - Check if `preview/run` exists and delete it.
+  - Ensure `preview` is not checked out in another worktree.
+- `lets status` shows no workspaces:
+  - Run the command from the repo root (not a worktree).
+- `.lettuce/preview` or `.lettuce/preview.json` exists:
+  - These are leftovers from the old preview system; remove them safely.
 
 ## Installation (macOS Intel)
 ```bash

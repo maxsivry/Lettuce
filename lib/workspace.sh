@@ -286,8 +286,7 @@ workspace_list() {
 }
 
 workspace_rm() {
-  local branch="${1:-}"
-  shift || true
+  local branch=""
   local all=false
   local force=false
   while [[ "$#" -gt 0 ]]; do
@@ -303,7 +302,11 @@ workspace_rm() {
         return
         ;;
       *)
-        die "Unknown flag: $1"
+        if [[ -z "$branch" ]]; then
+          branch="$1"
+        else
+          die "Unknown flag: $1"
+        fi
         ;;
     esac
     shift
