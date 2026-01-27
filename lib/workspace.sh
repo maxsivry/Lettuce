@@ -7,6 +7,7 @@ Usage:
   lets workspace <branch> [options]
   lets workspace list [options]
   lets workspace rm <branch> [--force]
+  lets workspace rm --all [--force]
 
 Options (create/open):
   --base <branch>   Base branch (default: main)
@@ -40,6 +41,7 @@ Examples:
   lets workspace list            # pick a workspace to open
   lets workspace list --tab
   lets workspace rm feat/api-cleanup
+  lets workspace rm --all
 EOF
 }
 
@@ -131,6 +133,26 @@ workspace_open_or_create() {
   local root
   root="$(ensure_repo_root)"
   registry_init "$root"
+
+  local existing_path=""
+  while IFS= read -r line; do
+    case "$line" in
+      worktree\ *)
+        existing_path="${line#worktree }"
+        ;;
+      branch\ refs/heads/*)
+        local ref_branch="${line#branch refs/heads/}"
+        if [[ "$ref_branch" == "$branch" && -n "$existing_path" ]]; then
+          if [[ -d "$existing_path" ]]; then
+            registry_upsert_workspace "$root" "$branch" "$display_name" "$existing_path" "$base"
+            info "Workspace already exists at ${existing_path}."
+            workspace_open_path "$existing_path" "$display_name" "$branch" "$open_mode" "$launch_mode"
+            return
+          fi
+        fi
+        ;;
+    esac
+  done < <(git_worktree_list_porcelain "$root")
 
   local folder
   folder="$(normalize_branch_to_folder "$branch")"
@@ -266,13 +288,13 @@ workspace_list() {
 workspace_rm() {
   local branch="${1:-}"
   shift || true
-  if [[ -z "$branch" ]]; then
-    die "Branch name required for removal."
-  fi
-
+  local all=false
   local force=false
   while [[ "$#" -gt 0 ]]; do
     case "$1" in
+      --all)
+        all=true
+        ;;
       --force)
         force=true
         ;;
@@ -287,8 +309,57 @@ workspace_rm() {
     shift
   done
 
+  if [[ "$all" == "true" && -n "$branch" ]]; then
+    die "Cannot combine a branch name with --all."
+  fi
+
+  if [[ "$all" == "false" && -z "$branch" ]]; then
+    die "Branch name required for removal."
+  fi
+
   local root
   root="$(ensure_repo_root)"
+
+  if [[ "$all" == "true" ]]; then
+    local any=false
+    while IFS=$'\t' read -r ws_branch display path base; do
+      [[ -z "$ws_branch" ]] && continue
+      any=true
+      if [[ -d "$path" ]] && git_is_dirty "$path" && [[ "$force" == "false" ]]; then
+        die "Workspace ${ws_branch} has uncommitted changes. Use --force to remove all."
+      fi
+    done < <(registry_list_workspaces_tsv "$root")
+
+    if [[ "$any" == "false" ]]; then
+      info "No workspaces to remove."
+      return
+    fi
+
+    while IFS=$'\t' read -r ws_branch display path base; do
+      [[ -z "$ws_branch" ]] && continue
+      if [[ -d "$path" ]]; then
+        if [[ "$force" == "true" ]]; then
+          git_worktree_remove "$path" --force
+        else
+          git_worktree_remove "$path"
+        fi
+      else
+        warn "Workspace path missing on disk: ${ws_branch} (${path})"
+      fi
+      registry_remove_workspace "$root" "$ws_branch"
+      if git_branch_exists_local "$ws_branch"; then
+        if [[ "$force" == "true" ]]; then
+          git branch -D "$ws_branch" >/dev/null 2>&1 || true
+        else
+          git branch -d "$ws_branch" >/dev/null 2>&1 || true
+        fi
+      fi
+    done < <(registry_list_workspaces_tsv "$root")
+
+    success "Removed all workspaces."
+    return
+  fi
+
   local folder
   folder="$(normalize_branch_to_folder "$branch")"
   local wt_dir="${root}/.worktrees/${folder}"

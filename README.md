@@ -34,6 +34,7 @@ lets preview feat/example
 - `lets workspace <branch>`: create or open a worktree workspace.
 - `lets workspace list`: interactive picker (fzf).
 - `lets workspace rm <branch>`: remove worktree safely.
+- `lets workspace rm --all`: remove all worktrees safely.
 - `lets preview [branch]`: reset the local `preview` branch to a target branch and open a preview tab when possible.
 - `lets status`: summary of workspaces and preview.
 - `lets doctor`: dependency and registry checks.

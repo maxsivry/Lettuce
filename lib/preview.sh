@@ -64,24 +64,16 @@ preview_run() {
   head_commit="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || true)"
 
   git -C "$root" branch -f preview "$target" >/dev/null 2>&1
-  success "Preview reset: ${head_branch:-"(unknown)"} @ ${head_commit:-"(unknown)"} -> ${target}. preview is disposable."
+  success "Preview ready: ${head_branch:-"(unknown)"} @ ${head_commit:-"(unknown)"} -> ${target}. Preview branch updated."
 
   if wezterm_is_available; then
     local preview_status
     preview_status="$(wezterm_preview_tab_status "$root")"
-    case "$preview_status" in
-      exists)
-        return
-        ;;
-      unknown)
-        return
-        ;;
-      *)
-        local pane_id
-        pane_id="$(wezterm_spawn_tab "$root" "${SHELL:-/bin/bash}" -lc "git checkout preview >/dev/null 2>&1; exec ${SHELL:-/bin/bash}")"
-        wezterm_set_tab_title "$pane_id" "preview - ${target}"
-        ;;
-    esac
+    if [[ "$preview_status" != "exists" ]]; then
+      local pane_id
+      pane_id="$(wezterm_spawn_tab "$root" "${SHELL:-/bin/bash}" -lc "git checkout preview >/dev/null 2>&1; exec ${SHELL:-/bin/bash}")"
+      wezterm_set_tab_title "$pane_id" "preview - ${target}"
+    fi
   fi
 }
 
