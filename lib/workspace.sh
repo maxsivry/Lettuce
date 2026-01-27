@@ -8,6 +8,7 @@ Usage:
   lets workspace list [options]
   lets workspace rm <branch> [--force]
   lets workspace rm --all [--force]
+  lets workspace repair
 
 Options (create/open):
   --base <branch>   Base branch (default: main)
@@ -42,6 +43,7 @@ Examples:
   lets workspace list --tab
   lets workspace rm feat/api-cleanup
   lets workspace rm --all
+  lets workspace repair
 EOF
 }
 
@@ -54,6 +56,10 @@ workspace_main() {
     list)
       shift
       workspace_list "$@"
+      ;;
+    repair)
+      shift
+      workspace_repair "$@"
       ;;
     rm)
       shift
@@ -392,4 +398,35 @@ workspace_rm() {
   fi
 
   success "Removed workspace ${branch}."
+}
+
+workspace_repair() {
+  local root
+  root="$(ensure_repo_root)"
+  registry_init "$root"
+
+  local count=0
+  local expected_prefix="${root}/.worktrees/"
+  local current_path=""
+
+  while IFS= read -r line; do
+    case "$line" in
+      worktree\ *)
+        current_path="${line#worktree }"
+        ;;
+      branch\ refs/heads/*)
+        local ws_branch="${line#branch refs/heads/}"
+        if [[ -n "$current_path" && "$current_path" == "${expected_prefix}"* ]]; then
+          registry_upsert_workspace "$root" "$ws_branch" "$ws_branch" "$current_path" ""
+          count=$((count + 1))
+        fi
+        ;;
+    esac
+  done < <(git_worktree_list_porcelain "$root")
+
+  if [[ "$count" -eq 0 ]]; then
+    info "No workspaces found to repair."
+  else
+    success "Repaired registry for ${count} workspace(s)."
+  fi
 }

@@ -70,6 +70,7 @@ lets workspace rm --all --force
 - `lets workspace list`: interactive picker (fzf).
 - `lets workspace rm <branch>`: remove worktree safely.
 - `lets workspace rm --all`: remove all worktrees safely.
+- `lets workspace repair`: rebuild the workspace registry by scanning `.worktrees/`.
 - `lets preview [branch]`: reset the local `preview` branch to a target branch and open a preview tab when possible.
 - `lets status`: summary of workspaces and preview.
 - `lets doctor`: dependency and registry checks.
